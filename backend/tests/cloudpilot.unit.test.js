@@ -277,6 +277,7 @@ test('Protected endpoints reject unauthenticated requests with 401', async () =>
     ['post', '/api/vms'],
     ['patch', '/api/vms/00000000-0000-0000-0000-000000000001'],
     ['get', '/api/tenants/00000000-0000-0000-0000-000000000001/bill'],
+    ['delete', '/api/tenants/00000000-0000-0000-0000-000000000001'],
     ['get', '/api/events'],
     ['patch', '/api/settings/placement'],
   ];

@@ -57,6 +57,7 @@ export const vmApi = {
 export const tenantApi = {
   list: () => api.get('/api/tenants').then((r) => r.data.data),
   create: (name) => api.post('/api/tenants', { name }).then((r) => r.data),
+  remove: (tenantId) => api.delete(`/api/tenants/${tenantId}`).then((r) => r.data),
   bill: (tenantId) => api.get(`/api/tenants/${tenantId}/bill`).then((r) => r.data.data),
 };
 

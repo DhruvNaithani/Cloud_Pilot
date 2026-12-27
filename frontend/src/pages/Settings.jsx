@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, CheckCircle2, Loader2, Play, Plus, Sliders, Users } from 'lucide-react';
+import { Activity, CheckCircle2, Loader2, Play, Plus, Sliders, Trash2, Users } from 'lucide-react';
 import { settingsApi, tenantApi } from '../services/api';
 import ToastBanner from '../components/ToastBanner';
 import { extractErrorMessage } from '../utils/formatters';
@@ -13,6 +13,7 @@ export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [notice, setNotice] = useState(null);
 
   const loadAll = useCallback(async () => {
@@ -103,6 +104,23 @@ export default function Settings() {
       await loadAll();
     } catch (err) {
       setNotice({ type: 'error', message: extractErrorMessage(err) });
+    }
+  };
+
+  const handleDeleteTenant = async (tenant) => {
+    if (!window.confirm(`Remove tenant "${tenant.name}"? This only works for tenants with no VMs, events, or assigned users.`)) {
+      return;
+    }
+    setDeletingId(tenant.id);
+    setNotice(null);
+    try {
+      const res = await tenantApi.remove(tenant.id);
+      setNotice({ type: 'success', message: res.message || `Tenant "${tenant.name}" removed.` });
+      await loadAll();
+    } catch (err) {
+      setNotice({ type: 'error', message: extractErrorMessage(err) });
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -287,15 +305,36 @@ export default function Settings() {
         </form>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {tenants.map((t) => (
-            <div key={t.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
-              <p className="text-sm font-semibold text-slate-100">{t.name}</p>
-              <p className="mt-1 font-mono text-[10px] text-slate-500">{t.id}</p>
-              <p className="mt-2 text-xs text-slate-400">
-                {t.vm_counts?.running ?? 0} running · {t.vm_counts?.stopped ?? 0} stopped · {t.vm_counts?.terminated ?? 0} terminated
-              </p>
-            </div>
-          ))}
+          {tenants.map((t) => {
+            const hasVms = (t.vm_counts?.total ?? 0) > 0;
+            const isDeleting = deletingId === t.id;
+            return (
+              <div key={t.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-100">{t.name}</p>
+                    <p className="mt-1 font-mono text-[10px] text-slate-500">{t.id}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={hasVms || isDeleting}
+                    onClick={() => handleDeleteTenant(t)}
+                    title={hasVms ? 'Cannot remove tenant with VM history' : `Remove ${t.name}`}
+                    className="inline-flex shrink-0 items-center justify-center rounded-md border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:border-slate-800 disabled:bg-slate-900 disabled:text-slate-600"
+                  >
+                    {isDeleting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
+                <p className="mt-2 text-xs text-slate-400">
+                  {t.vm_counts?.running ?? 0} running · {t.vm_counts?.stopped ?? 0} stopped · {t.vm_counts?.terminated ?? 0} terminated
+                </p>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
